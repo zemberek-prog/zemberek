@@ -2119,13 +2119,15 @@ class Component extends DCLogic {
     o.pler.forEach((p, n) => {
       if (p.durum === 'hucum' || p.durum === 'atak' || p.durum === 'tut' || p.durum === 'kilitli') return;
       const dx = o.x - p.x, dz = o.z - p.z, d = Math.hypot(dx, dz) || 1;
-      if ((dx * Math.sin(p.yon) + dz * Math.cos(p.yon)) / d < -0.35) l.push({ tip: 'mandal', n, x: p.x, z: p.z, r: uzun ? 2.6 : 1.7 });
+      if ((dx * Math.sin(p.yon) + dz * Math.cos(p.yon)) / d < -0.35) l.push({ tip: 'mandal', n, x: p.x, z: p.z, r: uzun ? 2.6 : 2.0 });
     });
     if (!o.f.kapi1) l.push({ tip: 'kapi1', x: 30, z: 35, r: 3 });
     l.push({ tip: 'cikis', x: 51, z: 0, r: 3.1 });
     this.DOLAPLAR.forEach((d, n) => l.push({ tip: 'dolap', n, x: (d.i + d.fx * 0.75) * S, z: (d.j + d.fz * 0.75) * S, r: 2.0 }));
     let en = null, ed = 99;
     l.forEach((a) => { const d = Math.hypot(a.x - o.x, a.z - o.z); if (d < a.r && d < ed) { ed = d; en = a; } });
+    // sırt mandalı kısa süren bir fırsat: menzildeyse yakındaki dolap ya da eşya istemi onu örtmesin
+    l.forEach((a) => { if (a.tip === 'mandal' && (!en || en.tip !== 'mandal') && Math.hypot(a.x - o.x, a.z - o.z) < a.r) en = a; });
     return en;
   }
   istemBul(){
