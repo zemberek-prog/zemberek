@@ -2115,11 +2115,12 @@ class Component extends DCLogic {
     this.ISTASYONLAR.forEach((s, n) => l.push({ tip: 'istasyon', n, x: s.i * S, z: s.j * S, r: 2.7 }));
     this.OTOMATLAR.forEach((a, n) => { if (!o.sokulen[n]) l.push({ tip: 'otomat', n, x: a.i * S, z: (a.j + 1) * S, r: 1.9 }); });
     if (!o.f.bolme) l.push({ tip: 'bolme', x: this.BOLME.i * S, z: (this.BOLME.j + 0.2) * S, r: 1.8 });
-    const uzun = this.kancada('levye');
+    const uzun = this.kancada('levye'), uzak = [];
     o.pler.forEach((p, n) => {
-      if (p.durum === 'hucum' || p.durum === 'atak' || p.durum === 'tut' || p.durum === 'kilitli') return;
+      if (p.durum === 'hucum' || p.durum === 'tut' || p.durum === 'kilitli') return;
       const dx = o.x - p.x, dz = o.z - p.z, d = Math.hypot(dx, dz) || 1;
-      if ((dx * Math.sin(p.yon) + dz * Math.cos(p.yon)) / d < -0.35) l.push({ tip: 'mandal', n, x: p.x, z: p.z, r: uzun ? 2.6 : 2.0 });
+      const mr = uzun ? 3.0 : 2.4;
+      if ((dx * Math.sin(p.yon) + dz * Math.cos(p.yon)) / d < -0.35) { l.push({ tip: 'mandal', n, x: p.x, z: p.z, r: mr }); uzak.push({ tip: 'mandalUzak', n, x: p.x, z: p.z, r: mr + 2.5 }); }
     });
     if (!o.f.kapi1) l.push({ tip: 'kapi1', x: 30, z: 35, r: 3 });
     l.push({ tip: 'cikis', x: 51, z: 0, r: 3.1 });
@@ -2128,6 +2129,8 @@ class Component extends DCLogic {
     l.forEach((a) => { const d = Math.hypot(a.x - o.x, a.z - o.z); if (d < a.r && d < ed) { ed = d; en = a; } });
     // sırt mandalı kısa süren bir fırsat: menzildeyse yakındaki dolap ya da eşya istemi onu örtmesin
     l.forEach((a) => { if (a.tip === 'mandal' && (!en || en.tip !== 'mandal') && Math.hypot(a.x - o.x, a.z - o.z) < a.r) en = a; });
+    // sırtının arkasında ama menzil dışında: ne kadar yaklaşacağını söyle
+    if (!en) uzak.forEach((a) => { if (!en && Math.hypot(a.x - o.x, a.z - o.z) < a.r) en = a; });
     return en;
   }
   istemBul(){
@@ -2138,6 +2141,7 @@ class Component extends DCLogic {
     if (a) {
       if (a.tip === 'esya') s = a.e.e.tur === 'not' ? 'E · plakayı oku' : 'E · ' + this.kancaAdi(a.e.e.tur) + ' kancaya';
       else if (a.tip === 'mandal') s = this.kancada('levye') ? 'E · mandalı levyeyle aç' : 'E · sırt mandalına vur';
+      else if (a.tip === 'mandalUzak') s = 'sırt mandalı · biraz daha yaklaş';
       else if (a.tip === 'otomat') s = 'E · otomattan parça sök (gıcırdar)';
       else if (a.tip === 'bolme') s = o.canPerde > 0 ? 'E · zangırdayan paneli sök' : 'gevşek bir panel · bir şey sarsmalı';
       else if (a.tip === 'istasyon') s = o.kurmaBekle > 0 ? 'istasyon dönüyor…' : 'E · yayı kur (gürültülü)';
@@ -2156,6 +2160,7 @@ class Component extends DCLogic {
     const al = () => { this.ton(880, 1320, 0.16, 'triangle', 0.14); this.ton(1320, 1760, 0.12, 'triangle', 0.08, 0, 0.08); };
     if (a.tip === 'dolap') { this.dolabaGir(a.n); return; }
     if (a.tip === 'mandal') { this.mandalVur(a.n); return; }
+    if (a.tip === 'mandalUzak') return;
     if (a.tip === 'esya') {
       const e = a.e, tur = e.e.tur;
       if (tur === 'not') { e.alindi = true; e.kap.visible = false; e.halka.visible = false; al(); this.notAc(e.e.id); return; }
